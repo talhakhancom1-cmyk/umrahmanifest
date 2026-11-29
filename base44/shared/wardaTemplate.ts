@@ -119,6 +119,64 @@ function inject(pageHtml, pageId, overlay) {
   return before + after;
 }
 
+// Continuation sheet: passengers only — the contract page's table layout
+// (same columns, same row height) repeated for groups longer than 13 names.
+// Values sit in .b44-cell overlays so the PDF builder can draw them too.
+const LIST_COLS = [
+  { left: 29, width: 218, key: "nationality", label: "الجنسية" },
+  { left: 247, width: 217, key: "id_number", label: "رقم الهوية" },
+  { left: 464, width: 334, key: "name", label: "الاسم" }
+];
+const LIST_ROW_H = 29;
+const LIST_FIRST = 395;                            // bottom border of the last row
+const LIST_HEADER = LIST_FIRST + LIST_ROW_H * 13;  // top border of the header band
+const LIST_LEFT = 29;
+const LIST_WIDTH = 769;
+
+function listPage(chunk, meta) {
+  // squeeze a long value so it stays inside its column on screen
+  const fitCell = (text, width) => {
+    const max = Math.floor((width - 10) / 8.6);
+    if (text.length <= max) return text;
+    const sx = (max / text.length).toFixed(3);
+    return `<span style="display:inline-block;white-space:nowrap;transform:scaleX(${sx});transform-origin:center center">${text}</span>`;
+  };
+  const cellText = (col, bottom, html) =>
+    `<div class="b44-cell" style="position:absolute;left:${col.left}px;bottom:${bottom}px;width:${col.width}px;` +
+    `text-align:center;white-space:nowrap;overflow:visible;line-height:1;` +
+    `font-family:Arial,Helvetica,sans-serif;font-weight:700;font-size:15px;color:#000;z-index:9">${html}</div>`;
+
+  // table grid: header band + one bordered row per passenger slot
+  let grid =
+    `<div style="position:absolute;left:${LIST_LEFT}px;bottom:${LIST_HEADER}px;width:${LIST_WIDTH}px;` +
+    `height:${LIST_ROW_H}px;border:1px solid #000;background:#f1f1f1;box-sizing:border-box"></div>`;
+  for (let i = 0; i < 13; i++) {
+    grid += `<div style="position:absolute;left:${LIST_LEFT}px;bottom:${LIST_FIRST + LIST_ROW_H * i}px;` +
+      `width:${LIST_WIDTH}px;height:${LIST_ROW_H}px;border:1px solid #000;border-top:0;box-sizing:border-box"></div>`;
+  }
+  [247, 464].forEach((x) => {
+    grid += `<div style="position:absolute;left:${x}px;bottom:${LIST_FIRST}px;width:1px;` +
+      `height:${LIST_ROW_H * 14}px;background:#000"></div>`;
+  });
+
+  let text = "";
+  LIST_COLS.forEach((c) => { text += cellText(c, LIST_HEADER + 7, c.label); });
+  chunk.forEach((p, i) => {
+    const bottom = LIST_FIRST + LIST_ROW_H * i + 7;
+    LIST_COLS.forEach((c) => {
+      text += cellText(c, bottom, fitCell(esc(String(p[c.key] || "")), c.width));
+    });
+  });
+
+  const title = [meta.company, meta.from && `من ${meta.from}`, meta.to && `إلى ${meta.to}`, meta.date]
+    .filter(Boolean).join(" — ");
+
+  return `<div id="pf1" class="pf w0 h0" style="position:relative;width:${PAGE_W}px;height:${PAGE_H}px;background:#fff;overflow:hidden">` +
+    `<div style="position:absolute;left:${LIST_LEFT}px;bottom:${LIST_HEADER + 60}px;width:${LIST_WIDTH}px;text-align:center;` +
+    `font-family:Arial,Helvetica,sans-serif;font-weight:700;font-size:16px;color:#000">${title}</div>` +
+    grid + text + `</div>`;
+}
+
 export function buildFromWardaTemplate(templateHtml, trip) {
   const t = trip || {};
   const passengers = t.passengers || [];
@@ -173,8 +231,17 @@ export function buildFromWardaTemplate(templateHtml, trip) {
   let list = "";
   const pageCount = Math.max(1, Math.ceil(passengers.length / MAX_ROWS));
   for (let c = 0; c < pageCount; c++) {
+    const chunk = passengers.slice(c * MAX_ROWS, (c + 1) * MAX_ROWS);
+    // continuation sheets carry passengers only, no repeated contract
+    if (c > 0) {
+      list += listPage(chunk, {
+        company: esc(t.company_name_ar || t.company_name || ""),
+        from, to, date
+      });
+      continue;
+    }
     let ov = ov1;
-    passengers.slice(c * MAX_ROWS, (c + 1) * MAX_ROWS).forEach((p, i) => {
+    chunk.forEach((p, i) => {
       ov += box(COL_NAME, ROW_BOTTOMS[i], esc(p.name || ""));
       ov += box(COL_ID, ROW_BOTTOMS[i], esc(p.id_number || ""));
       ov += box(COL_NAT, ROW_BOTTOMS[i], esc(p.nationality || ""));
