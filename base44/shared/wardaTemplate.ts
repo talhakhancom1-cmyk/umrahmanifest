@@ -93,16 +93,17 @@ function fitSpan(text, fits) {
 }
 
 // Overlay text box, squeezed horizontally if too long for its cell
-function box(colOrBox, bottom, text, extra) {
+function box(colOrBox, bottom, text, extra, size) {
   const s = String(text);
   if (!s) return "";
-  const CHAR_W = 11; // avg px per char at 15px bold Arial
+  const fs = size || 15;
+  const CHAR_W = fs * 0.73; // avg px per char for bold Arial at this size
   const est = s.length * CHAR_W;
   const avail = colOrBox.width * 0.9; // margin so squeezed text stays off the cell borders
   const sx = est > avail ? (avail / est).toFixed(3) : "1";
   return `<div class="b44-cell" style="position:absolute;left:${pct(colOrBox.left, PAGE_W)};bottom:${pct(bottom, PAGE_H)};width:${pct(colOrBox.width, PAGE_W)};` +
     `text-align:center;white-space:nowrap;overflow:visible;line-height:1.1;transform:scaleX(${sx});transform-origin:center center;` +
-    `font-family:Arial,Helvetica,sans-serif;font-weight:700;font-size:15px;color:#000;z-index:9${extra || ""}">${s}</div>`;
+    `font-family:Arial,Helvetica,sans-serif;font-weight:700;font-size:${fs}px;color:#000;z-index:9${extra || ""}">${s}</div>`;
 }
 
 // Route row: the whole journey on one line — place → place → place, with small
@@ -238,17 +239,25 @@ export function buildFromWardaTemplate(templateHtml, trip) {
   // vehicle details row
   ov1 += box(VEH.type, VEH_BOTTOM, carModel);
   ov1 += box(VEH.plate, VEH_BOTTOM, plate);
-  ov1 += box(VEH.driver, VEH_BOTTOM, driverName);
-  ov1 += box(VEH.iqama, VEH_BOTTOM, driverIqama);
-  ov1 += box(VEH.phone, VEH_BOTTOM, driverPhone);
-  // second driver on the same vehicle — own line right above the table
+  // two drivers share the vehicle: both men sit in the driver box, each on his
+  // own line, with his iqama and mobile in the cells beside him
   const driver2 = drivers[1] || {};
   const d2name = esc(driver2.name || "");
   if (d2name) {
-    const d2extra = [esc(driver2.iqama_no || ""), esc(driver2.phone || "")]
-      .filter(Boolean).join(" — ");
-    ov1 += box({ left: 29, width: 649 }, 905,
-      `${esc("السائق الثاني:")} ${d2name}${d2extra ? " — " + d2extra : ""}`);
+    const pair = (col, a, b) => box(col, VEH_BOTTOM + 10, a, "", 9) + box(col, VEH_BOTTOM, b, "", 9);
+    ov1 += pair(VEH.driver, driverName, d2name);
+    ov1 += pair(VEH.iqama, driverIqama, esc(driver2.iqama_no || ""));
+    ov1 += pair(VEH.phone, driverPhone, esc(driver2.phone || ""));
+  } else {
+    ov1 += box(VEH.driver, VEH_BOTTOM, driverName);
+    ov1 += box(VEH.iqama, VEH_BOTTOM, driverIqama);
+    ov1 += box(VEH.phone, VEH_BOTTOM, driverPhone);
+  }
+  // a working QR over the baked sample one — opens this trip's manifest
+  if (t.id) {
+    const pdf = encodeURIComponent(`https://kasafpdf.base44.app/functions/manifestView?trip_id=${t.id}`);
+    ov1 += `<img class="b44-qr" alt="" src="https://api.qrserver.com/v1/create-qr-code/?size=400x400&margin=10&data=${pdf}&f=.png" ` +
+      `style="position:absolute;left:10px;bottom:1302px;width:210px;height:210px;background:#fff;z-index:9">`;
   }
   // date / notes / trip number cells
   ov1 += box(P1_DATE_CELL, P1_DATE_CELL.bottom, date);
