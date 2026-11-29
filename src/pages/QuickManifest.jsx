@@ -18,6 +18,7 @@ import PassengerTable from "@/components/trips/PassengerTable";
 import WardaExtraFields from "@/components/quick/WardaExtraFields";
 import WardaRouteSelect from "@/components/quick/WardaRouteSelect";
 import RouteStopsEditor from "@/components/trips/RouteStopsEditor";
+import ManifestSheetUploader from "@/components/trips/ManifestSheetUploader";
 
 const isWarda = (company) => /warda/i.test(company?.name || "");
 
@@ -63,6 +64,15 @@ export default function QuickManifest() {
     setPassengers((prev) => [...prev, ...newPassengers]);
     setPhotoUrls((prev) => [...prev, ...newPhotoUrls]);
     toast({ title: `Extracted ${newPassengers.length} passengers` });
+  };
+
+  const onSheetExtracted = (pax) => {
+    if (!pax.length) {
+      toast({ title: "No passengers found on the sheet", variant: "destructive" });
+      return;
+    }
+    setPassengers((prev) => [...prev, ...pax]);
+    toast({ title: `Imported ${pax.length} passengers from the sheet` });
   };
 
   const generate = async () => {
@@ -275,7 +285,12 @@ export default function QuickManifest() {
             <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">
               Passengers ({passengers.length})
             </h2>
-            <PhotoUploader onExtracted={onExtracted} />
+            <div className="flex items-center gap-2">
+              {isWarda(selectedCompany) && (
+                <ManifestSheetUploader onExtracted={onSheetExtracted} />
+              )}
+              <PhotoUploader onExtracted={onExtracted} />
+            </div>
           </div>
           <PassengerTable
             passengers={passengers}

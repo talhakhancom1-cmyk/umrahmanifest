@@ -19,6 +19,7 @@ import DriversEditor from "@/components/trips/DriversEditor";
 import TemplatePanel from "@/components/trips/TemplatePanel";
 import ClearPassengersButton from "@/components/trips/ClearPassengersButton";
 import RouteStopsEditor from "@/components/trips/RouteStopsEditor";
+import ManifestSheetUploader from "@/components/trips/ManifestSheetUploader";
 
 export default function TripWorkspace() {
   const { id } = useParams();
@@ -86,6 +87,17 @@ export default function TripWorkspace() {
     toast({ title: `Extracted ${passengers.length} passengers` });
   };
 
+  const onSheetExtracted = (passengers) => {
+    if (!passengers.length) {
+      toast({ title: "No passengers found on the sheet", variant: "destructive" });
+      return;
+    }
+    const merged = [...(trip.passengers || []), ...passengers];
+    setTrip({ ...trip, passengers: merged });
+    base44.entities.Trip.update(id, { passengers: merged }).catch(() => {});
+    toast({ title: `Imported ${passengers.length} passengers from the sheet` });
+  };
+
   const clearPassengers = async () => {
     try {
       await base44.entities.Trip.update(id, { passengers: [], photo_urls: [] });
@@ -107,6 +119,7 @@ export default function TripWorkspace() {
   const destination = `${(trip.route_from || "").toUpperCase()} TO ${(
     trip.route_to || ""
   ).toUpperCase()}`;
+  const isWarda = /warda/i.test(trip.company_name || "");
 
   return (
     <div className="min-h-screen bg-background">
@@ -262,6 +275,7 @@ export default function TripWorkspace() {
                 count={(trip.passengers || []).length}
                 onClear={clearPassengers}
               />
+              {isWarda && <ManifestSheetUploader onExtracted={onSheetExtracted} />}
               <PhotoUploader onExtracted={onExtracted} />
             </div>
           </div>
