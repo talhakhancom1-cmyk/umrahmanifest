@@ -253,6 +253,15 @@ export function buildFromWardaTemplate(templateHtml, trip) {
   ov1 += box(VEH.driver, VEH_BOTTOM, driverName);
   ov1 += box(VEH.iqama, VEH_BOTTOM, driverIqama);
   ov1 += box(VEH.phone, VEH_BOTTOM, driverPhone);
+  // second driver on the same vehicle — own line right above the table
+  const driver2 = drivers[1] || {};
+  const d2name = esc(driver2.name || "");
+  if (d2name) {
+    const d2extra = [esc(driver2.iqama_no || ""), esc(driver2.phone || "")]
+      .filter(Boolean).join(" — ");
+    ov1 += box({ left: 29, width: 649 }, 905,
+      `${esc("السائق الثاني:")} ${d2name}${d2extra ? " — " + d2extra : ""}`);
+  }
   // date / notes / trip number cells
   ov1 += box(P1_DATE_CELL, P1_DATE_CELL.bottom, date);
   ov1 += box(P1_NOTES_CELL, P1_NOTES_CELL.bottom, esc(t.notes || ""));
