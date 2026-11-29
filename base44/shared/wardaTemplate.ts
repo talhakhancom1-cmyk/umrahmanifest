@@ -240,12 +240,14 @@ export function buildFromWardaTemplate(templateHtml, trip) {
   ov1 += box(VEH.type, VEH_BOTTOM, carModel);
   ov1 += box(VEH.plate, VEH_BOTTOM, plate);
   // two drivers share the vehicle: both men sit in the driver box, each on his
-  // own line, with his iqama and mobile in the cells beside him
+  // own line, with his iqama and mobile in the cells beside him. The name cell
+  // is widened a little (no dividers in this row) so long names stay unsqueezed.
   const driver2 = drivers[1] || {};
   const d2name = esc(driver2.name || "");
   if (d2name) {
-    const pair = (col, a, b) => box(col, VEH_BOTTOM + 10, a, "", 9) + box(col, VEH_BOTTOM, b, "", 9);
-    ov1 += pair(VEH.driver, driverName, d2name);
+    const NAME_CELL = { left: 436, width: 270 };
+    const pair = (col, a, b) => box(col, VEH_BOTTOM + 9, a, "", 10) + box(col, VEH_BOTTOM - 4, b, "", 10);
+    ov1 += pair(NAME_CELL, driverName, d2name);
     ov1 += pair(VEH.iqama, driverIqama, esc(driver2.iqama_no || ""));
     ov1 += pair(VEH.phone, driverPhone, esc(driver2.phone || ""));
   } else {
