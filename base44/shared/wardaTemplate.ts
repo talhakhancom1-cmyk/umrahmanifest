@@ -106,6 +106,24 @@ function box(colOrBox, bottom, text, extra) {
     `font-family:Arial,Helvetica,sans-serif;font-weight:700;font-size:15px;color:#000;z-index:9${extra || ""}">${s}</div>`;
 }
 
+// Route places: printed larger than the table values, and never squeezed flat —
+// a long "passing through ..." clause gets its own line under the origin.
+function routeStack(box, bottom, lines) {
+  const STEP = 24; // px between stacked lines
+  let html = "";
+  lines.filter((l) => l && l.text).forEach((l, i) => {
+    const size = l.size || 18;
+    const s = String(l.text);
+    const est = s.length * size * 0.62; // avg px per char for Arabic at this size
+    const avail = box.width * 0.94;
+    const sx = est > avail ? (avail / est).toFixed(3) : "1";
+    html += `<div class="b44-cell" style="position:absolute;left:${pct(box.left, PAGE_W)};bottom:${pct(bottom + i * STEP, PAGE_H)};width:${pct(box.width, PAGE_W)};` +
+      `text-align:center;white-space:nowrap;overflow:visible;line-height:1;transform:scaleX(${sx});transform-origin:center center;` +
+      `font-family:Arial,Helvetica,sans-serif;font-weight:700;font-size:${size}px;color:#000;z-index:9">${s}</div>`;
+  });
+  return html;
+}
+
 function whiteCover(left, bottom, width, height) {
   return `<div style="position:absolute;left:${pct(left, PAGE_W)};bottom:${pct(bottom, PAGE_H)};width:${pct(width, PAGE_W)};height:${pct(height, PAGE_H)};background:#fff;z-index:8"></div>`;
 }
@@ -194,9 +212,8 @@ export function buildFromWardaTemplate(templateHtml, trip) {
   const stops = (t.route_via || [])
     .map((s) => esc(placeNameAr(String(s || "").trim())))
     .filter(Boolean);
-  const fromText = stops.length
-    ? `${from} ${esc("مروراً بـ")} ${stops.join(" " + esc("و") + " ")}`
-    : from;
+  const stopsLine = stops.length ? `${esc("مروراً بـ")} ${stops.join(" " + esc("و") + " ")}` : "";
+  const fromText = stopsLine ? `${from} ${stopsLine}` : from;
   const driverName = esc((drivers[0] || {}).name || "");
   const driverIqama = esc((drivers[0] || {}).iqama_no || "");
   const driverPhone = esc((drivers[0] || {}).phone || "");
@@ -221,11 +238,14 @@ export function buildFromWardaTemplate(templateHtml, trip) {
   // route row: cover baked sample values, overlay real ones
   if (fromText) {
     ov1 += whiteCover(ROUTE_FROM_BOX.left, ROUTE_ROW.bottom, ROUTE_FROM_BOX.width, ROUTE_ROW.height);
-    ov1 += box(ROUTE_FROM_BOX, ROUTE_ROW.textBottom, fromText);
+    ov1 += routeStack(ROUTE_FROM_BOX, ROUTE_ROW.textBottom, [
+      { text: from, size: 22 },
+      { text: stopsLine, size: 17 }
+    ]);
   }
   if (to) {
     ov1 += whiteCover(ROUTE_TO_BOX.left, ROUTE_ROW.bottom, ROUTE_TO_BOX.width, ROUTE_ROW.height);
-    ov1 += box(ROUTE_TO_BOX, ROUTE_ROW.textBottom, to);
+    ov1 += routeStack(ROUTE_TO_BOX, ROUTE_ROW.textBottom, [{ text: to, size: 22 }]);
   }
   // vehicle details row
   ov1 += box(VEH.type, VEH_BOTTOM, carModel);
