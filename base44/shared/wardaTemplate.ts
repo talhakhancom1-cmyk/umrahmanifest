@@ -128,10 +128,14 @@ const LIST_COLS = [
   { left: 464, width: 334, key: "name", label: "الاسم" }
 ];
 const LIST_ROW_H = 29;
-const LIST_FIRST = 395;                            // bottom border of the last row
-const LIST_HEADER = LIST_FIRST + LIST_ROW_H * 13;  // top border of the header band
 const LIST_LEFT = 29;
 const LIST_WIDTH = 769;
+// A continuation sheet uses the whole page: header band near the top, rows
+// filling everything below it down to a small bottom margin.
+const LIST_TITLE_BOTTOM = PAGE_H - 42;   // title line above the header
+const LIST_HEADER = PAGE_H - 92;         // bottom border of the header band
+const LIST_BOTTOM = 60;                  // bottom margin of the last row
+const LIST_CAP = Math.floor((LIST_HEADER - LIST_BOTTOM) / LIST_ROW_H); // rows per sheet
 
 function listPage(chunk, meta) {
   // squeeze a long value so it stays inside its column on screen
@@ -150,19 +154,19 @@ function listPage(chunk, meta) {
   let grid =
     `<div style="position:absolute;left:${LIST_LEFT}px;bottom:${LIST_HEADER}px;width:${LIST_WIDTH}px;` +
     `height:${LIST_ROW_H}px;border:1px solid #000;background:#f1f1f1;box-sizing:border-box"></div>`;
-  for (let i = 0; i < 13; i++) {
-    grid += `<div style="position:absolute;left:${LIST_LEFT}px;bottom:${LIST_FIRST + LIST_ROW_H * i}px;` +
+  for (let i = 0; i < LIST_CAP; i++) {
+    grid += `<div style="position:absolute;left:${LIST_LEFT}px;bottom:${LIST_HEADER - LIST_ROW_H * (i + 1)}px;` +
       `width:${LIST_WIDTH}px;height:${LIST_ROW_H}px;border:1px solid #000;border-top:0;box-sizing:border-box"></div>`;
   }
   [247, 464].forEach((x) => {
-    grid += `<div style="position:absolute;left:${x}px;bottom:${LIST_FIRST}px;width:1px;` +
-      `height:${LIST_ROW_H * 14}px;background:#000"></div>`;
+    grid += `<div style="position:absolute;left:${x}px;bottom:${LIST_BOTTOM}px;width:1px;` +
+      `height:${LIST_HEADER + LIST_ROW_H - LIST_BOTTOM}px;background:#000"></div>`;
   });
 
   let text = "";
   LIST_COLS.forEach((c) => { text += cellText(c, LIST_HEADER + 7, c.label); });
   chunk.forEach((p, i) => {
-    const bottom = LIST_FIRST + LIST_ROW_H * i + 7;
+    const bottom = LIST_HEADER - LIST_ROW_H * (i + 1) + 7;
     LIST_COLS.forEach((c) => {
       text += cellText(c, bottom, fitCell(esc(String(p[c.key] || "")), c.width));
     });
@@ -172,7 +176,7 @@ function listPage(chunk, meta) {
     .filter(Boolean).join(" — ");
 
   return `<div id="pf1" class="pf w0 h0" style="position:relative;width:${PAGE_W}px;height:${PAGE_H}px;background:#fff;overflow:hidden">` +
-    `<div style="position:absolute;left:${LIST_LEFT}px;bottom:${LIST_HEADER + 60}px;width:${LIST_WIDTH}px;text-align:center;` +
+    `<div style="position:absolute;left:${LIST_LEFT}px;bottom:${LIST_TITLE_BOTTOM}px;width:${LIST_WIDTH}px;text-align:center;` +
     `font-family:Arial,Helvetica,sans-serif;font-weight:700;font-size:16px;color:#000">${title}</div>` +
     grid + text + `</div>`;
 }
@@ -235,25 +239,20 @@ export function buildFromWardaTemplate(templateHtml, trip) {
   ov1 += box(P1_TRIPNO_CELL, P1_TRIPNO_CELL.bottom, esc(t.trip_number || ""));
   // passenger rows — the table holds MAX_ROWS names, so bigger groups continue
   // on repeated copies of the contract page (a full bus of 56 = 5 pages)
-  let list = "";
-  const pageCount = Math.max(1, Math.ceil(passengers.length / MAX_ROWS));
-  for (let c = 0; c < pageCount; c++) {
-    const chunk = passengers.slice(c * MAX_ROWS, (c + 1) * MAX_ROWS);
-    // continuation sheets carry passengers only, no repeated contract
-    if (c > 0) {
-      list += listPage(chunk, {
-        company: esc(t.company_name_ar || t.company_name || ""),
-        from: fromText, to, date
-      });
-      continue;
-    }
-    let ov = ov1;
-    chunk.forEach((p, i) => {
-      ov += box(COL_NAME, ROW_BOTTOMS[i], esc(p.name || ""));
-      ov += box(COL_ID, ROW_BOTTOMS[i], esc(p.id_number || ""));
-      ov += box(COL_NAT, ROW_BOTTOMS[i], esc(p.nationality || ""));
+  // contract page holds the first 13 names; everyone else fills full-page sheets
+  let ov = ov1;
+  passengers.slice(0, MAX_ROWS).forEach((p, i) => {
+    ov += box(COL_NAME, ROW_BOTTOMS[i], esc(p.name || ""));
+    ov += box(COL_ID, ROW_BOTTOMS[i], esc(p.id_number || ""));
+    ov += box(COL_NAT, ROW_BOTTOMS[i], esc(p.nationality || ""));
+  });
+  let list = inject(p1, "pf1", ov);
+  const rest = passengers.slice(MAX_ROWS);
+  for (let i = 0; i < rest.length; i += LIST_CAP) {
+    list += listPage(rest.slice(i, i + LIST_CAP), {
+      company: esc(t.company_name_ar || t.company_name || ""),
+      from: fromText, to, date
     });
-    list += inject(p1, "pf1", ov);
   }
 
   // ---- Page 2 overlays: header row + all items marked Sound/OK ----
