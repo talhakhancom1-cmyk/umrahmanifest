@@ -18,6 +18,7 @@ import PassengerTable from "@/components/trips/PassengerTable";
 import DriversEditor from "@/components/trips/DriversEditor";
 import TemplatePanel from "@/components/trips/TemplatePanel";
 import ClearPassengersButton from "@/components/trips/ClearPassengersButton";
+import RouteStopsEditor from "@/components/trips/RouteStopsEditor";
 
 export default function TripWorkspace() {
   const { id } = useParams();
@@ -42,6 +43,7 @@ export default function TripWorkspace() {
         trip_name: trip.trip_name,
         route_from: trip.route_from,
         route_to: trip.route_to,
+        route_via: (trip.route_via || []).map((s) => s.trim()).filter(Boolean),
         travel_date: trip.travel_date,
         trip_time: trip.trip_time,
         second_party_name: trip.second_party_name,
@@ -192,6 +194,13 @@ export default function TripWorkspace() {
               value={trip.route_to || ""}
               onChange={(e) => setTrip({ ...trip, route_to: e.target.value })}
               placeholder="e.g. Makkah"
+            />
+          </div>
+          <div className="space-y-1.5 md:col-span-3">
+            <Label>Stops on the way (optional)</Label>
+            <RouteStopsEditor
+              stops={trip.route_via || []}
+              onChange={(route_via) => setTrip({ ...trip, route_via })}
             />
           </div>
           <datalist id="route-options">

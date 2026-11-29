@@ -17,6 +17,7 @@ import PhotoUploader from "@/components/trips/PhotoUploader";
 import PassengerTable from "@/components/trips/PassengerTable";
 import WardaExtraFields from "@/components/quick/WardaExtraFields";
 import WardaRouteSelect from "@/components/quick/WardaRouteSelect";
+import RouteStopsEditor from "@/components/trips/RouteStopsEditor";
 
 const isWarda = (company) => /warda/i.test(company?.name || "");
 
@@ -29,6 +30,7 @@ export default function QuickManifest() {
   const [driverId, setDriverId] = useState("");
   const [routeFrom, setRouteFrom] = useState("Madina");
   const [routeTo, setRouteTo] = useState("Makkah");
+  const [routeVia, setRouteVia] = useState([]);
   const [travelDate, setTravelDate] = useState(
     new Date().toISOString().slice(0, 10)
   );
@@ -90,10 +92,15 @@ export default function QuickManifest() {
       ];
       if (driver.name2)
         driversArr.push({ name: driver.name2, iqama_no: driver.iqama_no2 || "" });
+      const stops = routeVia.map((s) => s.trim()).filter(Boolean);
+      const routeLabel = stops.length
+        ? `${routeFrom} via ${stops.join(", ")} to ${routeTo}`
+        : `${routeFrom} to ${routeTo}`;
       const created = await base44.entities.Trip.create({
-        trip_name: `${company.name} - ${routeFrom} to ${routeTo} - ${travelDate}`,
+        trip_name: `${company.name} - ${routeLabel} - ${travelDate}`,
         route_from: routeFrom,
         route_to: routeTo,
+        route_via: stops,
         travel_date: travelDate,
         trip_time: tripTime,
         trip_number: wardaSel ? warda.tripNumber : "",
@@ -215,6 +222,14 @@ export default function QuickManifest() {
                 onChange={(e) => setRouteTo(e.target.value)}
               />
             )}
+          </div>
+          <div className="space-y-1.5 md:col-span-4">
+            <Label>Stops on the way (optional)</Label>
+            <RouteStopsEditor
+              stops={routeVia}
+              onChange={setRouteVia}
+              Picker={isWarda(selectedCompany) ? WardaRouteSelect : undefined}
+            />
           </div>
           <div className="space-y-1.5">
             <Label>Travel Date</Label>

@@ -11,6 +11,13 @@
     "route_to": {
       "type": "string"
     },
+    "route_via": {
+      "type": "array",
+      "description": "Places passed through between route_from and route_to, in order",
+      "items": {
+        "type": "string"
+      }
+    },
     "travel_date": {
       "type": "string",
       "format": "date"

@@ -186,6 +186,13 @@ export function buildFromWardaTemplate(templateHtml, trip) {
   // Warda is an Arabic contract — route places are printed in Arabic
   const from = esc(placeNameAr(t.route_from));
   const to = esc(placeNameAr(t.route_to));
+  // places passed through on the way (adjustable per trip)
+  const stops = (t.route_via || [])
+    .map((s) => esc(placeNameAr(String(s || "").trim())))
+    .filter(Boolean);
+  const fromText = stops.length
+    ? `${from} ${esc("مروراً بـ")} ${stops.join(" " + esc("و") + " ")}`
+    : from;
   const driverName = esc((drivers[0] || {}).name || "");
   const driverIqama = esc((drivers[0] || {}).iqama_no || "");
   const driverPhone = esc((drivers[0] || {}).phone || "");
@@ -208,9 +215,9 @@ export function buildFromWardaTemplate(templateHtml, trip) {
   // ---- Page 1 overlays ----
   let ov1 = "";
   // route row: cover baked sample values, overlay real ones
-  if (from) {
+  if (fromText) {
     ov1 += whiteCover(ROUTE_FROM_BOX.left, ROUTE_ROW.bottom, ROUTE_FROM_BOX.width, ROUTE_ROW.height);
-    ov1 += box(ROUTE_FROM_BOX, ROUTE_ROW.textBottom, from);
+    ov1 += box(ROUTE_FROM_BOX, ROUTE_ROW.textBottom, fromText);
   }
   if (to) {
     ov1 += whiteCover(ROUTE_TO_BOX.left, ROUTE_ROW.bottom, ROUTE_TO_BOX.width, ROUTE_ROW.height);
@@ -236,7 +243,7 @@ export function buildFromWardaTemplate(templateHtml, trip) {
     if (c > 0) {
       list += listPage(chunk, {
         company: esc(t.company_name_ar || t.company_name || ""),
-        from, to, date
+        from: fromText, to, date
       });
       continue;
     }
