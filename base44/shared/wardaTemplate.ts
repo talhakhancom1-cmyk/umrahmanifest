@@ -44,8 +44,7 @@ const P1_NOTES_CELL = { left: 29, width: 430, bottom: 828 };
 const P1_TRIPNO_CELL = { left: 678, width: 112, bottom: 799 };
 // Route row (النقل من / وصولا الى): baked sample values are covered then overlaid
 const ROUTE_ROW = { bottom: 1025, height: 30, textBottom: 1033 };
-const ROUTE_FROM_BOX = { left: 464, width: 316 };
-const ROUTE_TO_BOX = { left: 29, width: 217 };
+
 
 // ---- Page 2 (inspection record) ----
 // Header data row: driver | plate | date | time
@@ -106,22 +105,20 @@ function box(colOrBox, bottom, text, extra) {
     `font-family:Arial,Helvetica,sans-serif;font-weight:700;font-size:15px;color:#000;z-index:9${extra || ""}">${s}</div>`;
 }
 
-// Route places: printed larger than the table values, and never squeezed flat —
-// a long "passing through ..." clause gets its own line under the origin.
-function routeStack(box, bottom, lines) {
-  const STEP = 24; // px between stacked lines
-  let html = "";
-  lines.filter((l) => l && l.text).forEach((l, i) => {
-    const size = l.size || 18;
-    const s = String(l.text);
-    const est = s.length * size * 0.62; // avg px per char for Arabic at this size
-    const avail = box.width * 0.94;
-    const sx = est > avail ? (avail / est).toFixed(3) : "1";
-    html += `<div class="b44-cell" style="position:absolute;left:${pct(box.left, PAGE_W)};bottom:${pct(bottom + i * STEP, PAGE_H)};width:${pct(box.width, PAGE_W)};` +
-      `text-align:center;white-space:nowrap;overflow:visible;line-height:1;transform:scaleX(${sx});transform-origin:center center;` +
-      `font-family:Arial,Helvetica,sans-serif;font-weight:700;font-size:${size}px;color:#000;z-index:9">${s}</div>`;
-  });
-  return html;
+// Route row: the whole journey on one line — place → place → place, with small
+// arrows between the names. Covers the baked sample values and labels.
+const ROUTE_ROW_FULL = { left: 29, width: 889 };
+function routeChain(places) {
+  const arrow = '<span style="font-size:13px;padding:0 6px">&#8592;</span>';
+  const inner = places.join(arrow);
+  const chars = places.join("").length;
+  const est = chars * 12 + (places.length - 1) * 26; // Arabic ~12px/char at 21px
+  const avail = ROUTE_ROW_FULL.width * 0.97;
+  const sx = est > avail ? (avail / est).toFixed(3) : "1";
+  return `<div class="b44-cell" dir="rtl" style="position:absolute;left:${pct(ROUTE_ROW_FULL.left, PAGE_W)};bottom:${pct(ROUTE_ROW.bottom + 2, PAGE_H)};width:${pct(ROUTE_ROW_FULL.width, PAGE_W)};` +
+    `height:${pct(ROUTE_ROW.height - 4, PAGE_H)};display:flex;align-items:center;justify-content:center;background:#fff;` +
+    `text-align:center;white-space:nowrap;overflow:visible;line-height:1;transform:scaleX(${sx});transform-origin:center center;` +
+    `font-family:Arial,Helvetica,sans-serif;font-weight:700;font-size:21px;color:#000;z-index:9">${inner}</div>`;
 }
 
 function whiteCover(left, bottom, width, height) {
@@ -212,8 +209,9 @@ export function buildFromWardaTemplate(templateHtml, trip) {
   const stops = (t.route_via || [])
     .map((s) => esc(placeNameAr(String(s || "").trim())))
     .filter(Boolean);
-  const stopsLine = stops.length ? `${esc("مروراً بـ")} ${stops.join(" " + esc("و") + " ")}` : "";
-  const fromText = stopsLine ? `${from} ${stopsLine}` : from;
+  // the whole route as one chain: origin, stops, destination
+  const chain = [from, ...stops, to].filter(Boolean);
+  const fromText = chain.join(" — ");
   const driverName = esc((drivers[0] || {}).name || "");
   const driverIqama = esc((drivers[0] || {}).iqama_no || "");
   const driverPhone = esc((drivers[0] || {}).phone || "");
@@ -236,17 +234,7 @@ export function buildFromWardaTemplate(templateHtml, trip) {
   // ---- Page 1 overlays ----
   let ov1 = "";
   // route row: cover baked sample values, overlay real ones
-  if (fromText) {
-    ov1 += whiteCover(ROUTE_FROM_BOX.left, ROUTE_ROW.bottom, ROUTE_FROM_BOX.width, ROUTE_ROW.height);
-    ov1 += routeStack(ROUTE_FROM_BOX, ROUTE_ROW.textBottom, [
-      { text: from, size: 22 },
-      { text: stopsLine, size: 17 }
-    ]);
-  }
-  if (to) {
-    ov1 += whiteCover(ROUTE_TO_BOX.left, ROUTE_ROW.bottom, ROUTE_TO_BOX.width, ROUTE_ROW.height);
-    ov1 += routeStack(ROUTE_TO_BOX, ROUTE_ROW.textBottom, [{ text: to, size: 22 }]);
-  }
+  if (chain.length) ov1 += routeChain(chain);
   // vehicle details row
   ov1 += box(VEH.type, VEH_BOTTOM, carModel);
   ov1 += box(VEH.plate, VEH_BOTTOM, plate);
