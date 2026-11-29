@@ -168,14 +168,19 @@ export function buildFromWardaTemplate(templateHtml, trip) {
   ov1 += box(P1_DATE_CELL, P1_DATE_CELL.bottom, date);
   ov1 += box(P1_NOTES_CELL, P1_NOTES_CELL.bottom, esc(t.notes || ""));
   ov1 += box(P1_TRIPNO_CELL, P1_TRIPNO_CELL.bottom, esc(t.trip_number || ""));
-  // passenger rows
-  for (let i = 0; i < Math.min(passengers.length, MAX_ROWS); i++) {
-    const p = passengers[i] || {};
-    ov1 += box(COL_NAME, ROW_BOTTOMS[i], esc(p.name || ""));
-    ov1 += box(COL_ID, ROW_BOTTOMS[i], esc(p.id_number || ""));
-    ov1 += box(COL_NAT, ROW_BOTTOMS[i], esc(p.nationality || ""));
+  // passenger rows — the table holds MAX_ROWS names, so bigger groups continue
+  // on repeated copies of the contract page (a full bus of 56 = 5 pages)
+  let list = "";
+  const pageCount = Math.max(1, Math.ceil(passengers.length / MAX_ROWS));
+  for (let c = 0; c < pageCount; c++) {
+    let ov = ov1;
+    passengers.slice(c * MAX_ROWS, (c + 1) * MAX_ROWS).forEach((p, i) => {
+      ov += box(COL_NAME, ROW_BOTTOMS[i], esc(p.name || ""));
+      ov += box(COL_ID, ROW_BOTTOMS[i], esc(p.id_number || ""));
+      ov += box(COL_NAT, ROW_BOTTOMS[i], esc(p.nationality || ""));
+    });
+    list += inject(p1, "pf1", ov);
   }
-  p1 = inject(p1, "pf1", ov1);
 
   // ---- Page 2 overlays: header row + all items marked Sound/OK ----
   let ov2 = "";
@@ -201,5 +206,5 @@ export function buildFromWardaTemplate(templateHtml, trip) {
   head = head.replace("</head>", extraCss + "\n</head>");
   head = head.replace("<title></title>", `<title>${esc(t.trip_name || "Trip Manifest")}</title>`);
 
-  return head + p1 + p2;
+  return head + list + p2;
 }
