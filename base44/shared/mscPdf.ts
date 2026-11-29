@@ -452,9 +452,13 @@ export async function buildPdfFromMscHtml(html) {
     let um;
     while ((um = urlImgRe.exec(pageHtml))) {
       const style = (um[0].match(/style="([^"]*)"/) || [])[1] || "";
-      const num = (k) => {
-        const hit = new RegExp(k + ":\\s*(-?[\\d.]+)px").exec(style);
-        return hit ? parseFloat(hit[1]) : null;
+      // geometry may be px or % of the page (templates use % so the image lands
+      // identically on screen and in print)
+      const num = (k, ref) => {
+        const hit = new RegExp(k + ":\\s*(-?[\\d.]+)(px|%)").exec(style);
+        if (!hit) return null;
+        const v = parseFloat(hit[1]);
+        return hit[2] === "%" ? (v / 100) * ref : v;
       };
       try {
         const res = await fetch(um[1]);
@@ -463,10 +467,10 @@ export async function buildPdfFromMscHtml(html) {
         const isPng = /\.png(\?|$)/i.test(um[1]);
         const img = isPng ? await doc.embedPng(bytes) : await doc.embedJpg(bytes);
         page.drawImage(img, {
-          x: num("left") ?? 0,
-          y: num("bottom") ?? 0,
-          width: num("width") ?? img.width,
-          height: num("height") ?? img.height
+          x: num("left", W) ?? 0,
+          y: num("bottom", H) ?? 0,
+          width: num("width", W) ?? img.width,
+          height: num("height", H) ?? img.height
         });
       } catch (e) {
         console.error("url image failed:", e.message);

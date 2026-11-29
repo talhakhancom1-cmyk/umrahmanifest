@@ -24,6 +24,8 @@ const P1_MOBILE = "m0 x11 h5 y1c ff1 fs0 fc0 sc0 ls2 ws0";
 const COL_NAME = { left: 464, width: 334, align: "center" };
 const COL_ID = { left: 247, width: 217, align: "center" };
 const COL_NAT = { left: 29, width: 218, align: "center" };
+// Serial-number column (م) at the right edge of the passenger table
+const COL_NO = { left: 798, width: 89 };
 const ROW_BOTTOMS = [743, 714, 685, 656, 627, 598, 569, 540, 511, 482, 453, 424, 395];
 const MAX_ROWS = 13;
 
@@ -141,11 +143,12 @@ function inject(pageHtml, pageId, overlay) {
 const LIST_COLS = [
   { left: 29, width: 218, key: "nationality", label: "الجنسية" },
   { left: 247, width: 217, key: "id_number", label: "رقم الهوية" },
-  { left: 464, width: 334, key: "name", label: "الاسم" }
+  { left: 464, width: 334, key: "name", label: "الاسم" },
+  { left: 798, width: 89, key: "__no", label: "م" }
 ];
 const LIST_ROW_H = 29;
 const LIST_LEFT = 29;
-const LIST_WIDTH = 769;
+const LIST_WIDTH = 858;
 // A continuation sheet uses the whole page: header band near the top, rows
 // filling everything below it down to a small bottom margin.
 const LIST_TITLE_BOTTOM = PAGE_H - 42;   // title line above the header
@@ -153,7 +156,7 @@ const LIST_HEADER = PAGE_H - 92;         // bottom border of the header band
 const LIST_BOTTOM = 60;                  // bottom margin of the last row
 const LIST_CAP = Math.floor((LIST_HEADER - LIST_BOTTOM) / LIST_ROW_H); // rows per sheet
 
-function listPage(chunk, meta) {
+function listPage(chunk, meta, startNo) {
   // squeeze a long value so it stays inside its column on screen
   const fitCell = (text, width) => {
     const max = Math.floor((width - 10) / 8.6);
@@ -174,7 +177,7 @@ function listPage(chunk, meta) {
     grid += `<div style="position:absolute;left:${LIST_LEFT}px;bottom:${LIST_HEADER - LIST_ROW_H * (i + 1)}px;` +
       `width:${LIST_WIDTH}px;height:${LIST_ROW_H}px;border:1px solid #000;border-top:0;box-sizing:border-box"></div>`;
   }
-  [247, 464].forEach((x) => {
+  [247, 464, 798].forEach((x) => {
     grid += `<div style="position:absolute;left:${x}px;bottom:${LIST_BOTTOM}px;width:1px;` +
       `height:${LIST_HEADER + LIST_ROW_H - LIST_BOTTOM}px;background:#000"></div>`;
   });
@@ -184,7 +187,8 @@ function listPage(chunk, meta) {
   chunk.forEach((p, i) => {
     const bottom = LIST_HEADER - LIST_ROW_H * (i + 1) + 7;
     LIST_COLS.forEach((c) => {
-      text += cellText(c, bottom, fitCell(esc(String(p[c.key] || "")), c.width));
+      const raw = c.key === "__no" ? String(startNo + i) : String(p[c.key] || "");
+      text += cellText(c, bottom, fitCell(esc(raw), c.width));
     });
   });
 
@@ -255,11 +259,14 @@ export function buildFromWardaTemplate(templateHtml, trip) {
     ov1 += box(VEH.iqama, VEH_BOTTOM, driverIqama);
     ov1 += box(VEH.phone, VEH_BOTTOM, driverPhone);
   }
-  // a working QR over the baked sample one — opens this trip's manifest
+  // A working QR over the baked sample one — opens this trip's manifest.
+  // Geometry is in % (like every other overlay) so it lands on the exact same
+  // spot on screen and in print; px offsets shifted it in print and left the
+  // template's own code visible underneath.
   if (t.id) {
     const pdf = encodeURIComponent(`https://kasafpdf.base44.app/functions/manifestView?trip_id=${t.id}`);
     ov1 += `<img class="b44-qr" alt="" src="https://api.qrserver.com/v1/create-qr-code/?size=400x400&margin=10&data=${pdf}&f=.png" ` +
-      `style="position:absolute;left:10px;bottom:1302px;width:210px;height:210px;background:#fff;z-index:9">`;
+      `style="position:absolute;left:${pct(24, PAGE_W)};bottom:${pct(1308, PAGE_H)};width:${pct(204, PAGE_W)};height:${pct(204, PAGE_H)};background:#fff;z-index:9">`;
   }
   // date / notes / trip number cells
   ov1 += box(P1_DATE_CELL, P1_DATE_CELL.bottom, date);
@@ -270,6 +277,7 @@ export function buildFromWardaTemplate(templateHtml, trip) {
   // contract page holds the first 13 names; everyone else fills full-page sheets
   let ov = ov1;
   passengers.slice(0, MAX_ROWS).forEach((p, i) => {
+    ov += box(COL_NO, ROW_BOTTOMS[i], String(i + 1));
     ov += box(COL_NAME, ROW_BOTTOMS[i], esc(p.name || ""));
     ov += box(COL_ID, ROW_BOTTOMS[i], esc(p.id_number || ""));
     ov += box(COL_NAT, ROW_BOTTOMS[i], esc(p.nationality || ""));
@@ -280,7 +288,7 @@ export function buildFromWardaTemplate(templateHtml, trip) {
     list += listPage(rest.slice(i, i + LIST_CAP), {
       company: esc(t.company_name_ar || t.company_name || ""),
       from: fromText, to, date
-    });
+    }, MAX_ROWS + i + 1);
   }
 
   // ---- Page 2 overlays: header row + all items marked Sound/OK ----
