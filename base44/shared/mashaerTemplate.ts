@@ -21,6 +21,12 @@ function cover(left, top, width, height) {
     `width:${pct(width, PAGE_W)};height:${pct(height, PAGE_H)};background:#fff;z-index:10"></div>`;
 }
 
+// opaque box measured from the page bottom (the baked company stamp lives there)
+function coverBottom(left, bottom, width, height) {
+  return `<div class="b44-cover" style="position:absolute;left:${pct(left, PAGE_W)};bottom:${pct(bottom, PAGE_H)};` +
+    `width:${pct(width, PAGE_W)};height:${pct(height, PAGE_H)};background:#fff;z-index:10"></div>`;
+}
+
 function logo(left, top, width) {
   const h = width * LOGO_RATIO;
   return `<img src="${LOGO}" alt="" style="position:absolute;left:${pct(left, PAGE_W)};bottom:${pct(PAGE_H - top - h, PAGE_H)};` +
@@ -40,7 +46,9 @@ function header1() {
     + logo(602, 14, 100)
     + line(700, 190, 44, "SEER AL MASHAER CO", 13)
     + line(700, 190, 74, "C.R. 7054329847", 11)
-    + line(700, 190, 94, "LIC. 35/00008901", 11);
+    + line(700, 190, 94, "LIC. 35/00008901", 11)
+    // the template's own round stamp carries another company's name
+    + coverBottom(90, 34, 226, 210);
 }
 
 // inspection sheet: letterhead sits centred at the top
@@ -49,7 +57,8 @@ function header2() {
     + logo(298, 10, 88)
     + line(396, 180, 52, "SEER AL MASHAER CO", 12)
     + line(396, 180, 76, "C.R. 7054329847", 10)
-    + line(396, 180, 94, "LIC. 35/00008901", 10);
+    + line(396, 180, 94, "LIC. 35/00008901", 10)
+    + coverBottom(143, 140, 258, 230);
 }
 
 function injectHeader(html, pageId, overlay) {
