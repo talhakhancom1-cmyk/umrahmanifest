@@ -10,7 +10,6 @@ import { buildFromImranTemplate, IMRAN_TEMPLATE_URL } from "./imranTemplate.ts";
 import { buildFromSharifTemplate, SHARIF_TEMPLATE_URL } from "./sharifTemplate.ts";
 import { buildFromRawahilTemplate, RAWAHIL_TEMPLATE_URL } from "./rawahilTemplate.ts";
 import { buildFromWardaTemplate, WARDA_TEMPLATE_URL } from "./wardaTemplate.ts";
-import { buildFromWardaHayatTemplate } from "./wardaHayatTemplate.ts";
 import { buildFromTaybahTemplate, TAYBAH_TEMPLATE_URL } from "./taybahTemplate.ts";
 import { buildFromTalabTemplate, TALAB_TEMPLATE_URL } from "./talabTemplate.ts";
 import { buildFromMehdullahTemplate, MEHDULLAH_TEMPLATE_URL } from "./mehdullahTemplate.ts";
@@ -71,13 +70,7 @@ const templateCache = {};
 export async function buildManifestDoc(trip) {
   const rawUrl = (trip && trip.template_url) || MSC_TEMPLATE_URL;
   const url = URL_ALIASES[rawUrl] || rawUrl;
-  let builder = BUILDERS[url] || buildFromMscTemplate;
-  // Warda Bas and Warda Al Hayah share the same template file but not the same
-  // document: Warda Bas uses the newer layout, Warda Al Hayah the original one.
-  if (url === WARDA_TEMPLATE_URL) {
-    const company = String((trip && (trip.company_name || trip.company_name_ar)) || "");
-    builder = /bas|باص/i.test(company) ? buildFromWardaTemplate : buildFromWardaHayatTemplate;
-  }
+  const builder = BUILDERS[url] || buildFromMscTemplate;
   if (!url.startsWith("http")) {
     return builder("", trip);
   }
