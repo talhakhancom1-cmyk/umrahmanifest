@@ -10,6 +10,7 @@ import { buildFromImranTemplate, IMRAN_TEMPLATE_URL } from "./imranTemplate.ts";
 import { buildFromSharifTemplate, SHARIF_TEMPLATE_URL } from "./sharifTemplate.ts";
 import { buildFromRawahilTemplate, RAWAHIL_TEMPLATE_URL } from "./rawahilTemplate.ts";
 import { buildFromWardaTemplate, WARDA_TEMPLATE_URL } from "./wardaTemplate.ts";
+import { buildFromMashaerTemplate, MASHAER_TEMPLATE_URL } from "./mashaerTemplate.ts";
 import { buildFromTaybahTemplate, TAYBAH_TEMPLATE_URL } from "./taybahTemplate.ts";
 import { buildFromTalabTemplate, TALAB_TEMPLATE_URL } from "./talabTemplate.ts";
 import { buildFromMehdullahTemplate, MEHDULLAH_TEMPLATE_URL } from "./mehdullahTemplate.ts";
@@ -36,6 +37,7 @@ const BUILDERS = {
   [SHARIF_TEMPLATE_URL]: buildFromSharifTemplate,
   [RAWAHIL_TEMPLATE_URL]: buildFromRawahilTemplate,
   [WARDA_TEMPLATE_URL]: buildFromWardaTemplate,
+  [MASHAER_TEMPLATE_URL]: buildFromMashaerTemplate,
   [TAYBAH_TEMPLATE_URL]: buildFromTaybahTemplate,
   [TALAB_TEMPLATE_URL]: buildFromTalabTemplate,
   [MEHDULLAH_TEMPLATE_URL]: buildFromMehdullahTemplate,
@@ -65,19 +67,25 @@ const URL_ALIASES = {
     MEHDULLAH_TEMPLATE_URL
 };
 
+// Builders that reuse another company's document file (rebranded in code)
+const SOURCE_URLS = {
+  [MASHAER_TEMPLATE_URL]: WARDA_TEMPLATE_URL
+};
+
 const templateCache = {};
 
 export async function buildManifestDoc(trip) {
   const rawUrl = (trip && trip.template_url) || MSC_TEMPLATE_URL;
   const url = URL_ALIASES[rawUrl] || rawUrl;
   const builder = BUILDERS[url] || buildFromMscTemplate;
-  if (!url.startsWith("http")) {
+  const sourceUrl = SOURCE_URLS[url] || url;
+  if (!sourceUrl.startsWith("http")) {
     return builder("", trip);
   }
-  if (!templateCache[url]) {
-    const res = await fetch(url);
+  if (!templateCache[sourceUrl]) {
+    const res = await fetch(sourceUrl);
     if (!res.ok) throw new Error("template fetch failed: " + res.status);
-    templateCache[url] = await res.text();
+    templateCache[sourceUrl] = await res.text();
   }
-  return builder(templateCache[url], trip);
+  return builder(templateCache[sourceUrl], trip);
 }

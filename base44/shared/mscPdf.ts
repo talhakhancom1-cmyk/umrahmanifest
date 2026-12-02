@@ -447,6 +447,27 @@ export async function buildPdfFromMscHtml(html) {
       });
     }
 
+    // 1a) white covers — hide branding baked into the template's page image
+    // before the replacement letterhead images and text are drawn on top
+    const coverRe = /<div class="b44-cover"[^>]*style="([^"]*)"/g;
+    let cm;
+    while ((cm = coverRe.exec(pageHtml))) {
+      const st = cm[1];
+      const dim = (prop, ref) => {
+        const hit = new RegExp("(?:^|;)\\s*" + prop + ":\\s*(-?[\\d.]+)(px|%)").exec(st);
+        if (!hit) return 0;
+        const v = parseFloat(hit[1]);
+        return hit[2] === "%" ? (v / 100) * ref : v;
+      };
+      page.drawRectangle({
+        x: dim("left", W),
+        y: dim("bottom", H),
+        width: dim("width", W),
+        height: dim("height", H),
+        color: rgb(1, 1, 1)
+      });
+    }
+
     // 1b) photos referenced by URL (driver photo) with inline geometry
     const urlImgRe = /<img\b[^>]*src="(https?:\/\/[^"]+)"[^>]*>/g;
     let um;
