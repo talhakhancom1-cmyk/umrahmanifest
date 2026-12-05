@@ -86,7 +86,7 @@ function arLine(box, text, size) {
   const est = text.length * size * 0.52;
   const sx = est > width ? (width / est).toFixed(3) : "1";
   return `<div class="b44-ar" dir="rtl" style="position:absolute;left:${pct(box.left, PAGE_W)};top:${pct(box.top, PAGE_H)};` +
-    `width:${pct(width, PAGE_W)};height:${pct(24, PAGE_H)};line-height:${pct(24, PAGE_H)};text-align:right;white-space:nowrap;` +
+    `width:${pct(width, PAGE_W)};height:${pct(18, PAGE_H)};line-height:${pct(18, PAGE_H)};text-align:right;white-space:nowrap;` +
     `font-family:Arial,Helvetica,sans-serif;font-weight:700;font-size:${size}px;color:#000;` +
     `z-index:12;transform:scaleX(${sx});transform-origin:right center">${esc(text)}</div>`;
 }
