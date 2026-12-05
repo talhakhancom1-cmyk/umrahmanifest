@@ -16,10 +16,10 @@ export default function ManifestSheetUploader({ onExtracted }) {
     setBusy(true);
     setProgress({ done: 0, total: files.length });
     try {
-      const passengers = await extractManifestSheet(files, (done, total) =>
+      const { passengers, trip } = await extractManifestSheet(files, (done, total) =>
         setProgress({ done, total })
       );
-      onExtracted(passengers);
+      onExtracted(passengers, trip);
     } finally {
       setBusy(false);
       if (inputRef.current) inputRef.current.value = "";

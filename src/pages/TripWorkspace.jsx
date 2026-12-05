@@ -88,14 +88,23 @@ export default function TripWorkspace() {
     toast({ title: `Extracted ${passengers.length} passengers` });
   };
 
-  const onSheetExtracted = (passengers) => {
+  const onSheetExtracted = (passengers, sheetTrip) => {
     if (!passengers.length) {
       toast({ title: "No passengers found on the sheet", variant: "destructive" });
       return;
     }
     const merged = [...(trip.passengers || []), ...passengers];
-    setTrip({ ...trip, passengers: merged });
-    base44.entities.Trip.update(id, { passengers: merged }).catch(() => {});
+    const patch = { passengers: merged };
+    // the sheet's own header carries the route, date and time
+    if (sheetTrip) {
+      if (sheetTrip.route_from) patch.route_from = sheetTrip.route_from;
+      if (sheetTrip.route_to) patch.route_to = sheetTrip.route_to;
+      if (sheetTrip.route_via?.length) patch.route_via = sheetTrip.route_via;
+      if (sheetTrip.travel_date) patch.travel_date = sheetTrip.travel_date;
+      if (sheetTrip.trip_time) patch.trip_time = sheetTrip.trip_time;
+    }
+    setTrip({ ...trip, ...patch });
+    base44.entities.Trip.update(id, patch).catch(() => {});
     toast({ title: `Imported ${passengers.length} passengers from the sheet` });
   };
 

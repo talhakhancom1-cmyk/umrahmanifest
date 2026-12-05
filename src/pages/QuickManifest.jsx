@@ -65,12 +65,20 @@ export default function QuickManifest() {
     toast({ title: `Extracted ${newPassengers.length} passengers` });
   };
 
-  const onSheetExtracted = (pax) => {
+  const onSheetExtracted = (pax, sheetTrip) => {
     if (!pax.length) {
       toast({ title: "No passengers found on the sheet", variant: "destructive" });
       return;
     }
     setPassengers((prev) => [...prev, ...pax]);
+    // the sheet's own header carries the route, date and time
+    if (sheetTrip) {
+      if (sheetTrip.route_from) setRouteFrom(sheetTrip.route_from);
+      if (sheetTrip.route_to) setRouteTo(sheetTrip.route_to);
+      if (sheetTrip.route_via?.length) setRouteVia(sheetTrip.route_via);
+      if (sheetTrip.travel_date) setTravelDate(sheetTrip.travel_date);
+      if (sheetTrip.trip_time) setTripTime(sheetTrip.trip_time);
+    }
     toast({ title: `Imported ${pax.length} passengers from the sheet` });
   };
 
