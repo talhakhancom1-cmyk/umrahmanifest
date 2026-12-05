@@ -12,10 +12,6 @@ const LOGO =
   "https://media.base44.com/images/public/6a5cef68337f5303ffc014f5/b234f20cc72a636ff7a49faeb4ce0131_mashaer-logo3.png";
 const LOGO_RATIO = 1050 / 610; // height / width of the logo file
 
-// company seal, cut from the company's own inspection sheet
-const STAMP =
-  "https://base44.app/api/apps/6a5cef68337f5303ffc014f5/files/mp/public/6a5cef68337f5303ffc014f5/bc85ef03ead31c812fdad1fdb71222a4_mashaer-stamp2.png";
-
 const PAGE_W = 918;
 const PAGE_H = 1512;
 const pct = (v, ref) => ((v / ref) * 100).toFixed(4) + "%";
@@ -129,10 +125,37 @@ function logo(left, top, width) {
     `width:${pct(width, PAGE_W)};height:${pct(h, PAGE_H)};z-index:10">`;
 }
 
-// company seal; `bottom` is the distance from the page bottom
-function stamp(left, bottom, size) {
-  return `<img src="${STAMP}" alt="" style="position:absolute;left:${pct(left, PAGE_W)};bottom:${pct(bottom, PAGE_H)};` +
-    `width:${pct(size, PAGE_W)};height:${pct(size, PAGE_H)};z-index:11">`;
+// company seal, drawn as vectors so it stays crisp in print and in the PDF
+// (same wording and number as the company's own rubber stamp)
+function seal(left, bottom, size) {
+  const ink = "#2a5591";
+  const t = (y, text, fs, weight) =>
+    `<text x="100" y="${y}" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" ` +
+    `font-size="${fs}" font-weight="${weight}" fill="${ink}">${text}</text>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" preserveAspectRatio="xMidYMid meet" ` +
+    `style="position:absolute;left:${pct(left, PAGE_W)};bottom:${pct(bottom, PAGE_H)};` +
+    `width:${pct(size, PAGE_W)};height:${pct(size, PAGE_H)};opacity:0.92;z-index:11">` +
+    `<circle cx="100" cy="100" r="94" fill="none" stroke="${ink}" stroke-width="3.2"/>` +
+    `<circle cx="100" cy="100" r="85" fill="none" stroke="${ink}" stroke-width="1.1"/>` +
+    t(62, "شركة سير المشاعر", 18, 700) +
+    t(84, "لخدمات النقل", 12, 400) +
+    t(112, "الرقم الموحد", 10, 400) +
+    t(134, "7054329847", 17, 700) +
+    t(158, "مكة المكرمة", 12, 400) +
+    `<text x="30" y="108" font-size="13" fill="${ink}">★</text>` +
+    `<text x="152" y="108" font-size="13" fill="${ink}">★</text>` +
+    `</svg>`;
+}
+
+// company footer: name centred, unified number left, address right
+function footerLine() {
+  const box = (left, width, align, text, size, weight) =>
+    `<div class="b44-cell" dir="rtl" style="position:absolute;left:${pct(left, PAGE_W)};bottom:${pct(16, PAGE_H)};` +
+    `width:${pct(width, PAGE_W)};text-align:${align};white-space:nowrap;line-height:1;` +
+    `font-family:Arial,Helvetica,sans-serif;font-weight:${weight};font-size:${size}px;color:#000;z-index:11">${esc(text)}</div>`;
+  return box(0, PAGE_W, "center", "شركة سير المشاعر لخدمات النقل", 15, 700)
+    + box(24, 320, "left", "الرقم الموحد: 7054329847", 12, 700)
+    + box(PAGE_W - 344, 320, "right", "العنوان: مكة المكرمة", 12, 700);
 }
 
 // right-aligned company line; `top` is the distance from the page top
@@ -154,9 +177,10 @@ function header1(t) {
     + line(700, 190, 44, "SEER AL MASHAER CO", 13)
     + line(700, 190, 74, "C.R. 7054329847", 11)
     + line(700, 190, 94, "LIC. 35/00008901", 11)
-    // the template's own round stamp carries another company's name
-    + coverBottom(90, 34, 226, 210)
-    + stamp(127, 60, 152);
+    // the template's footer line and round stamp carry another company's name
+    + coverBottom(0, 0, PAGE_W, 330)
+    + seal(96, 56, 172)
+    + footerLine();
 }
 
 // inspection sheet: letterhead sits centred at the top
@@ -166,8 +190,8 @@ function header2() {
     + line(396, 180, 52, "SEER AL MASHAER CO", 12)
     + line(396, 180, 76, "C.R. 7054329847", 10)
     + line(396, 180, 94, "LIC. 35/00008901", 10)
-    + coverBottom(143, 140, 258, 230)
-    + stamp(197, 180, 152);
+    + coverBottom(0, 0, PAGE_W, 400)
+    + seal(150, 156, 172);
 }
 
 function injectHeader(html, pageId, overlay) {
