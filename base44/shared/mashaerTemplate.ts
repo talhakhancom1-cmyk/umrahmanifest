@@ -4,6 +4,7 @@
 // page's header block is covered with white and redrawn with the Mashaer logo,
 // company name and registration numbers.
 import { buildFromWardaTemplate } from "./wardaTemplate.ts";
+import { esc } from "./mscTemplate.ts";
 
 export const MASHAER_TEMPLATE_URL = "mashaer-warda-bas";
 
@@ -19,32 +20,95 @@ const PAGE_W = 918;
 const PAGE_H = 1512;
 const pct = (v, ref) => ((v / ref) * 100).toFixed(4) + "%";
 
-// The contract body names the first party in the template's own Arabic run
-// ("شركة وردة الحياة المحدودة رقم س ت ..."). That run is emptied and the line
-// redrawn with this company's name and registration number.
-const P1_FIRST_PARTY = "t m0 x5b h4 y1f ff3 fs0 fc0 sc0 ls3 ws0";
-const PARTY = { left: 259, top: 370, width: 282, height: 45 };
+// ---- contract party block ----
+// The template prints the first party (its own company) on the upper line and
+// the second party (the driver) on the line below. Here the driver is the
+// second party and is printed first; the company is the first party and is
+// printed second. Every run of that block is cleared and both lines are drawn
+// again: the upper one as an overlay, the lower one inside the driver's own run
+// so it keeps the template's exact position.
+const RUN = {
+  company: "t m0 x5b h4 y1f ff3 fs0 fc0 sc0 ls3 ws0",
+  label1: "t m0 x2f h4 y1f ff2 fs0 fc0 sc0 ls0 ws0",
+  colon1: "t m0 x5c h4 y4e ff2 fs0 fc0 sc0 ls0 ws0",
+  value2: "t m0 x1b h5 y25 ff1 fs0 fc0 sc0 ls0 ws0",
+  label2: "t m0 x5 h4 y6 ff2 fs0 fc0 sc0 ls0 ws0",
+  markA: "t m0 x3 h4 y4 ff2 fs0 fc0 sc0 ls0 ws0",
+  markB: "t m0 x4 h4 y5 ff2 fs0 fc0 sc0 ls0 ws0",
+  markC: "t m0 x6 h4 y7 ff2 fs0 fc0 sc0 ls0 ws0"
+};
+
+// page px: the upper line ends where the old label ended, the lower line starts
+// where the driver value started and runs to the right margin
+const LINE1 = { left: 259, right: 640, top: 370, pdfBottom: 1126 };
+const LINE2 = { left: 532, right: 900, top: 399, pdfBottom: 1097 };
+// the runs' own coordinate space is scaled by this factor
+const RUN_SCALE = 0.375;
 
 const AR_DIGITS = "٠١٢٣٤٥٦٧٨٩";
 function arabicDigits(s) {
   return String(s).replace(/[0-9]/g, (d) => AR_DIGITS[Number(d)]);
 }
 
-// first-party line: Arabic on screen, Latin in the PDF (the PDF draws only the
-// template's pre-shaped Arabic, so the replacement name is set in Latin there)
-function partyLine(t) {
+// clear a run's text, keeping its box
+function clearRun(html, cls) {
+  return html.replace(
+    new RegExp('(<div class="' + cls + '"[^>]*>)[\\s\\S]*?(</div>)'),
+    "$1$2"
+  );
+}
+
+// put replacement markup inside a run, keeping its exact position and size
+function fillRun(html, cls, inner) {
+  return html.replace(
+    new RegExp('(<div class="' + cls + '"[^>]*>)[\\s\\S]*?(</div>)'),
+    "$1" + inner + "$2"
+  );
+}
+
+// upper line: the second party is the driver
+function partyDriver(t) {
+  const d = (t.drivers || [])[0] || {};
+  const name = d.name || t.second_party_name || "";
+  return name ? `الطرف الثاني : السيد ${name}` : "الطرف الثاني :";
+}
+
+// lower line: the first party is the transport company
+function partyCompany(t) {
   const name = t.company_name_ar || "شركة سير المشاعر لخدمات النقل";
   const cr = String(t.cr_number || "7054329847");
-  const ar = `${name} — س.ت ${arabicDigits(cr)} :`;
-  const est = ar.length * 8.5;
-  const sx = est > PARTY.width ? (PARTY.width / est).toFixed(3) : "1";
-  return `<div class="b44-ar" dir="rtl" style="position:absolute;left:${pct(PARTY.left, PAGE_W)};top:${pct(PARTY.top, PAGE_H)};` +
-    `width:${pct(PARTY.width, PAGE_W)};height:${pct(PARTY.height, PAGE_H)};line-height:${pct(PARTY.height, PAGE_H)};` +
-    `text-align:right;white-space:nowrap;font-family:Arial,Helvetica,sans-serif;font-weight:700;font-size:14px;color:#000;` +
-    `z-index:12;transform:scaleX(${sx});transform-origin:right center">${esc(ar)}</div>` +
-    `<div class="b44-cell" style="display:none;position:absolute;left:${pct(PARTY.left, PAGE_W)};` +
-    `bottom:${pct(PAGE_H - PARTY.top - PARTY.height, PAGE_H)};width:${pct(PARTY.width, PAGE_W)};text-align:right;` +
-    `font-family:Arial,Helvetica,sans-serif;font-weight:700;font-size:14px;color:#000">SEER AL MASHAER CO  C.R. ${esc(cr)}</div>`;
+  return `الطرف الأول : ${name} — س.ت ${arabicDigits(cr)}`;
+}
+
+// browser-rendered Arabic line, right-aligned in its box
+function arLine(box, text, size) {
+  const width = box.right - box.left;
+  const est = text.length * size * 0.52;
+  const sx = est > width ? (width / est).toFixed(3) : "1";
+  return `<div class="b44-ar" dir="rtl" style="position:absolute;left:${pct(box.left, PAGE_W)};top:${pct(box.top, PAGE_H)};` +
+    `width:${pct(width, PAGE_W)};height:${pct(24, PAGE_H)};line-height:${pct(24, PAGE_H)};text-align:right;white-space:nowrap;` +
+    `font-family:Arial,Helvetica,sans-serif;font-weight:700;font-size:${size}px;color:#000;` +
+    `z-index:12;transform:scaleX(${sx});transform-origin:right center">${esc(text)}</div>`;
+}
+
+// the same line for the PDF, set in Latin: the PDF draws only the template's
+// pre-shaped Arabic, so free Arabic cannot be printed there
+function pdfLine(box, text, size) {
+  return `<div class="b44-cell" style="display:none;position:absolute;left:${pct(box.left, PAGE_W)};` +
+    `bottom:${pct(box.pdfBottom, PAGE_H)};width:${pct(box.right - box.left, PAGE_W)};text-align:right;` +
+    `font-family:Arial,Helvetica,sans-serif;font-weight:700;font-size:${size}px;color:#000">${esc(text)}</div>`;
+}
+
+// lower line markup, set inside the driver run (units of the run's own space)
+function companyRun(t) {
+  const text = partyCompany(t);
+  const width = (LINE2.right - LINE2.left) / RUN_SCALE;
+  const size = 44.16; // the run's font size in its own space
+  const est = text.length * size * 0.5;
+  const sx = est > width ? (width / est).toFixed(3) : "1";
+  return `<span dir="rtl" style="display:inline-block;width:${width.toFixed(0)}px;text-align:right;direction:rtl;` +
+    `unicode-bidi:isolate;white-space:nowrap;letter-spacing:normal;font-family:Arial,Helvetica,sans-serif;` +
+    `font-weight:700;transform:scaleX(${sx});transform-origin:right center">${esc(text)}</span>`;
 }
 
 // opaque box that hides the template's own letterhead
@@ -80,7 +144,11 @@ function line(left, width, top, text, size) {
 
 // contract page: letterhead sits at the top right, next to the trip QR
 function header1(t) {
-  return partyLine(t)
+  const driver = (t.drivers || [])[0] || {};
+  const latinDriver = String(driver.name || t.second_party_name || "");
+  return arLine(LINE1, partyDriver(t), 15)
+    + pdfLine(LINE1, latinDriver ? `SECOND PARTY : MR ${latinDriver}` : "SECOND PARTY", 13)
+    + pdfLine(LINE2, "FIRST PARTY : SEER AL MASHAER CO", 12)
     + cover(592, 0, 296, 216)
     + logo(602, 14, 100)
     + line(700, 190, 44, "SEER AL MASHAER CO", 13)
@@ -114,13 +182,15 @@ function injectHeader(html, pageId, overlay) {
 }
 
 export function buildFromMashaerTemplate(templateHtml, trip) {
+  const t = trip || {};
   let html = buildFromWardaTemplate(templateHtml, trip);
-  // drop the template's own first-party run (its Arabic company name + CR)
-  html = html.replace(
-    new RegExp('(<div class="' + P1_FIRST_PARTY + '"[^>]*>)[\\s\\S]*?(</div>)'),
-    "$1$2"
-  );
-  html = injectHeader(html, "pf1", header1(trip || {}));
+  // clear the template's own party block (its Arabic company name and labels)
+  for (const cls of [RUN.company, RUN.label1, RUN.colon1, RUN.label2, RUN.markA, RUN.markB, RUN.markC]) {
+    html = clearRun(html, cls);
+  }
+  // the driver's run now carries the company line
+  html = fillRun(html, RUN.value2, companyRun(t));
+  html = injectHeader(html, "pf1", header1(t));
   html = injectHeader(html, "pf2", header2());
   return html;
 }
