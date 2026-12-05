@@ -19,8 +19,7 @@ import WardaExtraFields from "@/components/quick/WardaExtraFields";
 import WardaRouteSelect from "@/components/quick/WardaRouteSelect";
 import RouteStopsEditor from "@/components/trips/RouteStopsEditor";
 import ManifestSheetUploader from "@/components/trips/ManifestSheetUploader";
-
-const isWarda = (company) => /warda/i.test(company?.name || "");
+import { usesWardaFlow } from "@/lib/wardaFlow";
 
 export default function QuickManifest() {
   const navigate = useNavigate();
@@ -92,7 +91,7 @@ export default function QuickManifest() {
     }
     setCreating(true);
     try {
-      const wardaSel = isWarda(company);
+      const wardaSel = usesWardaFlow(company);
       const driversArr = [
         {
           name: driver.name,
@@ -211,7 +210,7 @@ export default function QuickManifest() {
         <section className="grid grid-cols-1 md:grid-cols-4 gap-4">
           <div className="space-y-1.5">
             <Label>Route From</Label>
-            {isWarda(selectedCompany) ? (
+            {usesWardaFlow(selectedCompany) ? (
               <WardaRouteSelect value={routeFrom} onChange={setRouteFrom} />
             ) : (
               <Input
@@ -223,7 +222,7 @@ export default function QuickManifest() {
           </div>
           <div className="space-y-1.5">
             <Label>Route To</Label>
-            {isWarda(selectedCompany) ? (
+            {usesWardaFlow(selectedCompany) ? (
               <WardaRouteSelect value={routeTo} onChange={setRouteTo} />
             ) : (
               <Input
@@ -238,7 +237,7 @@ export default function QuickManifest() {
             <RouteStopsEditor
               stops={routeVia}
               onChange={setRouteVia}
-              Picker={isWarda(selectedCompany) ? WardaRouteSelect : undefined}
+              Picker={usesWardaFlow(selectedCompany) ? WardaRouteSelect : undefined}
             />
           </div>
           <div className="space-y-1.5">
@@ -276,7 +275,7 @@ export default function QuickManifest() {
           </datalist>
         </section>
 
-        {isWarda(selectedCompany) && (
+        {usesWardaFlow(selectedCompany) && (
           <WardaExtraFields values={warda} onChange={setWarda} />
         )}
 
@@ -286,7 +285,7 @@ export default function QuickManifest() {
               Passengers ({passengers.length})
             </h2>
             <div className="flex items-center gap-2">
-              {isWarda(selectedCompany) && (
+              {usesWardaFlow(selectedCompany) && (
                 <ManifestSheetUploader onExtracted={onSheetExtracted} />
               )}
               <PhotoUploader onExtracted={onExtracted} />

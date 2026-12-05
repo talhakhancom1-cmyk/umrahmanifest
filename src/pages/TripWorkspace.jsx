@@ -20,6 +20,7 @@ import TemplatePanel from "@/components/trips/TemplatePanel";
 import ClearPassengersButton from "@/components/trips/ClearPassengersButton";
 import RouteStopsEditor from "@/components/trips/RouteStopsEditor";
 import ManifestSheetUploader from "@/components/trips/ManifestSheetUploader";
+import { usesWardaFlow } from "@/lib/wardaFlow";
 
 export default function TripWorkspace() {
   const { id } = useParams();
@@ -119,7 +120,10 @@ export default function TripWorkspace() {
   const destination = `${(trip.route_from || "").toUpperCase()} TO ${(
     trip.route_to || ""
   ).toUpperCase()}`;
-  const isWarda = /warda/i.test(trip.company_name || "");
+  const isWarda = usesWardaFlow({
+    name: trip.company_name,
+    template_url: trip.template_url
+  });
 
   return (
     <div className="min-h-screen bg-background">

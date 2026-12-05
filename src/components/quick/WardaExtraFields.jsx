@@ -2,13 +2,13 @@ import React from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
-// Extra manifest fields that only the Warda Al Hayah template prints.
+// Extra manifest fields that only the Warda Bas document prints.
 export default function WardaExtraFields({ values, onChange }) {
   const set = (key) => (e) => onChange({ ...values, [key]: e.target.value });
   return (
     <section className="rounded-lg border border-border bg-card p-4">
       <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-3">
-        Warda Al Hayah fields
+        Manifest details
       </h2>
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div className="space-y-1.5">
