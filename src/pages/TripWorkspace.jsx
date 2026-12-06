@@ -20,7 +20,7 @@ import TemplatePanel from "@/components/trips/TemplatePanel";
 import ClearPassengersButton from "@/components/trips/ClearPassengersButton";
 import RouteStopsEditor from "@/components/trips/RouteStopsEditor";
 import ManifestSheetUploader from "@/components/trips/ManifestSheetUploader";
-import { usesWardaFlow } from "@/lib/wardaFlow";
+import { usesWardaFlow, supportsSheetImport } from "@/lib/wardaFlow";
 
 export default function TripWorkspace() {
   const { id } = useParams();
@@ -130,6 +130,10 @@ export default function TripWorkspace() {
     trip.route_to || ""
   ).toUpperCase()}`;
   const isWarda = usesWardaFlow({
+    name: trip.company_name,
+    template_url: trip.template_url
+  });
+  const canImportSheet = supportsSheetImport({
     name: trip.company_name,
     template_url: trip.template_url
   });
@@ -288,7 +292,7 @@ export default function TripWorkspace() {
                 count={(trip.passengers || []).length}
                 onClear={clearPassengers}
               />
-              {isWarda && <ManifestSheetUploader onExtracted={onSheetExtracted} />}
+              {canImportSheet && <ManifestSheetUploader onExtracted={onSheetExtracted} />}
               <PhotoUploader onExtracted={onExtracted} />
             </div>
           </div>

@@ -19,7 +19,7 @@ import WardaExtraFields from "@/components/quick/WardaExtraFields";
 import WardaRouteSelect from "@/components/quick/WardaRouteSelect";
 import RouteStopsEditor from "@/components/trips/RouteStopsEditor";
 import ManifestSheetUploader from "@/components/trips/ManifestSheetUploader";
-import { usesWardaFlow } from "@/lib/wardaFlow";
+import { usesWardaFlow, supportsSheetImport } from "@/lib/wardaFlow";
 
 export default function QuickManifest() {
   const navigate = useNavigate();
@@ -293,7 +293,7 @@ export default function QuickManifest() {
               Passengers ({passengers.length})
             </h2>
             <div className="flex items-center gap-2">
-              {usesWardaFlow(selectedCompany) && (
+              {supportsSheetImport(selectedCompany) && (
                 <ManifestSheetUploader onExtracted={onSheetExtracted} />
               )}
               <PhotoUploader onExtracted={onExtracted} />
