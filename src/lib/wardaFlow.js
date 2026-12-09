@@ -6,9 +6,8 @@ export function usesWardaFlow({ name, template_url } = {}) {
   return (template_url || "") === "mashaer-warda-bas";
 }
 
-// Companies that can pull every passenger off a printed manifest sheet (photo
+// Every company can pull every passenger off a printed manifest sheet (photo
 // of the sheet), instead of importing each ID photo one by one.
-export function supportsSheetImport(company = {}) {
-  if (usesWardaFlow(company)) return true;
-  return /anjum|انجم|أنجم/i.test(company.name || "");
+export function supportsSheetImport() {
+  return true;
 }
