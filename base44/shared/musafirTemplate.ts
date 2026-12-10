@@ -35,7 +35,7 @@ const DRIVER_PHOTO_URL =
 const DRIVER_PHOTOS: Record<string, string> = {
   "2588238317": "https://kasafpdf.base44.app/functions/driverPhoto",
   "2581860612":
-    "https://base44.app/api/apps/6a5cef68337f5303ffc014f5/files/mp/public/6a5cef68337f5303ffc014f5/4a3dfa1468bea03ad096d41314ddd5dd_driver-2581860612.jpg"
+    "https://base44.app/api/apps/6a5cef68337f5303ffc014f5/files/mp/public/6a5cef68337f5303ffc014f5/55ef2c8d439eb3697fa99c8ffc116845_driver-2581860612.jpg"
 };
 
 const TABLE_TOP = 975;   // between the header labels (988) and the first body row (957)
