@@ -33,7 +33,9 @@ const DRIVER_PHOTO_URL =
 
 // Portraits cropped from each driver's own licence photo, keyed by iqama.
 const DRIVER_PHOTOS: Record<string, string> = {
-  "2588238317": "https://kasafpdf.base44.app/functions/driverPhoto"
+  "2588238317": "https://kasafpdf.base44.app/functions/driverPhoto",
+  "2581860612":
+    "https://base44.app/api/apps/6a5cef68337f5303ffc014f5/files/mp/public/6a5cef68337f5303ffc014f5/4a3dfa1468bea03ad096d41314ddd5dd_driver-2581860612.jpg"
 };
 
 const TABLE_TOP = 975;   // between the header labels (988) and the first body row (957)
