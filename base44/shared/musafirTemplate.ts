@@ -108,6 +108,19 @@ function overlay(left: number, bottom: number, html: string, size = 18, width = 
     `font-family:Arial,Helvetica,sans-serif;font-weight:700;color:#000;z-index:9">${html}</div>`;
 }
 
+// Like overlay(), but shrinks the text (font first, then width) so long place
+// names or names never spill into the neighbouring cell.
+function fitBox(left: number, bottom: number, width: number, maxSize: number, html: string, align = "center") {
+  const plain = html.replace(/<[^>]+>/g, "");
+  const est = (s: number) => plain.length * s * 0.62;
+  let size = maxSize;
+  while (size > 10.5 && est(size) > width) size -= 0.5;
+  const inner = est(size) > width
+    ? `<span style="display:inline-block;white-space:nowrap;transform:scaleX(${(width / est(size)).toFixed(3)});transform-origin:center center">${html}</span>`
+    : html;
+  return overlay(left, bottom, inner, size, width, align);
+}
+
 // Removes the sample runs listed in `targets` ("left:bottom" -> replacement html)
 function patch(page: string, tpl: string, targets: Record<string, string>) {
   let out = "";
@@ -220,13 +233,13 @@ export function buildFromMusafirTemplate(templateHtml: string, trip: any): strin
 
   // ---- page 1: trip values ----
   const targets: Record<string, string> = {};
-  if (from) targets["488:953"] = overlay(488, 953, from, 18, 130);
-  if (to) targets["298:954"] = overlay(298, 954, to, 18, 130);
-  if (iso) targets["57:976"] = overlay(57, 976, iso, 17, 120);
-  if (time) targets["78:943"] = overlay(78, 943, time, 17, 120);
+  if (from) targets["488:953"] = fitBox(463, 953, 180, 18, from);
+  if (to) targets["298:954"] = fitBox(273, 954, 180, 18, to);
+  if (iso) targets["57:976"] = fitBox(57, 976, 120, 17, iso);
+  if (time) targets["78:943"] = fitBox(78, 943, 120, 17, time);
 
   if (customName) {
-    targets["727:839"] = overlay(650, 838, driverName, 15, 210);
+    targets["727:839"] = fitBox(650, 838, 210, 15, driverName);
     targets["677:839"] = "";
     targets["733:837"] = "";
   }
@@ -240,7 +253,7 @@ export function buildFromMusafirTemplate(templateHtml: string, trip: any): strin
   }
 
   const guestRow =
-    (leaderName ? overlay(370, 647, leaderName, 17, 170) : "") +
+    (leaderName ? fitBox(370, 647, 170, 17, leaderName) : "") +
     (paxCount ? overlay(30, 647, paxCount, 17, 110) : "");
   if (guestRow) targets["419:647"] = guestRow;
   p1 = patch(p1, html, targets);
@@ -249,7 +262,7 @@ export function buildFromMusafirTemplate(templateHtml: string, trip: any): strin
   if (leaderName) {
     p1 = p1.replace(SAMPLE_NAME_GLYPHS, "");
     p1 = p1.replace(/(<div class="pc[^"]*">)/,
-      `$1${overlay(400, 391, leaderName, 17, 250, "right")}`);
+      `$1${fitBox(400, 391, 250, 17, leaderName, "right")}`);
   }
 
   // ---- page 1: driver photo in the empty frame of the driver column ----
