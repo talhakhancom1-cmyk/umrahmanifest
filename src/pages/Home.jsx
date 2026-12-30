@@ -2,8 +2,9 @@ import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
-import { Plus, FileText, Trash2, ArrowRight, Settings as SettingsIcon, Wand2 } from "lucide-react";
+import { Plus, FileText, Trash2, ArrowRight, Settings as SettingsIcon, Wand2, Search } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
+import { Input } from "@/components/ui/input";
 
 const routeLabel = (t) => {
   const a = (t.route_from || "").toUpperCase();
@@ -16,11 +17,12 @@ export default function Home() {
   const { toast } = useToast();
   const [trips, setTrips] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [query, setQuery] = useState("");
 
   const load = async () => {
     setLoading(true);
     try {
-      const data = await base44.entities.Trip.list("-created_date", 50);
+      const data = await base44.entities.Trip.list("-created_date", 100);
       setTrips(data);
     } catch (e) {
       toast({ title: "Failed to load trips", variant: "destructive" });
@@ -79,6 +81,17 @@ export default function Home() {
     setTrips(trips.filter((t) => t.id !== id));
   };
 
+  const q = query.trim().toLowerCase();
+  const filtered = q
+    ? trips.filter((t) =>
+        [t.trip_name, t.company_name, t.route_from, t.route_to, t.travel_date]
+          .filter(Boolean)
+          .join(" ")
+          .toLowerCase()
+          .includes(q)
+      )
+    : trips;
+
   return (
     <div className="min-h-screen bg-background">
       <header className="border-b border-border bg-card">
@@ -119,7 +132,26 @@ export default function Home() {
           </div>
         ) : (
           <div className="grid gap-3">
-            {trips.map((t) => (
+            <div className="flex items-center justify-between gap-3">
+              <div className="relative flex-1 max-w-sm">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <Input
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Search older manifests by name, company or date"
+                  className="pl-9"
+                />
+              </div>
+              <div className="text-sm text-muted-foreground whitespace-nowrap">
+                {filtered.length} of {trips.length} manifests
+              </div>
+            </div>
+            {filtered.length === 0 && (
+              <div className="text-center py-12 text-muted-foreground border border-dashed border-border rounded-xl">
+                No manifests match “{query}”.
+              </div>
+            )}
+            {filtered.map((t) => (
               <div
                 key={t.id}
                 className="flex items-center justify-between border border-border rounded-lg p-4 bg-card hover:shadow-sm transition"
