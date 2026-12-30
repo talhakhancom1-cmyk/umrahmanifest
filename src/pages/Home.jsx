@@ -22,7 +22,7 @@ export default function Home() {
   const load = async () => {
     setLoading(true);
     try {
-      const data = await base44.entities.Trip.list("-created_date", 100);
+      const data = await base44.entities.Trip.list("-created_date", 200);
       setTrips(data);
     } catch (e) {
       toast({ title: "Failed to load trips", variant: "destructive" });
