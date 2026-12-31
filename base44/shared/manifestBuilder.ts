@@ -5,6 +5,7 @@ import { buildFromAwtarTemplate, AWTAR_TEMPLATE_URL } from "./awtarTemplate.ts";
 import { buildFromSaudTemplate, SAUD_TEMPLATE_URL } from "./saudTemplate.ts";
 import { buildFromJiwahTemplate, JIWAH_TEMPLATE_URL } from "./jiwahTemplate.ts";
 import { buildFromIshraqTemplate, ISHRAQ_TEMPLATE_URL } from "./ishraqTemplate.ts";
+import { buildFromIshraqBusTemplate, ISHRAQ_BUS_TEMPLATE_URL } from "./ishraqBusTemplate.ts";
 import { buildFromTailSaeedTemplate, TAIL_SAEED_TEMPLATE_URL } from "./tailSaeedTemplate.ts";
 import { buildFromImranTemplate, IMRAN_TEMPLATE_URL } from "./imranTemplate.ts";
 import { buildFromSharifTemplate, SHARIF_TEMPLATE_URL } from "./sharifTemplate.ts";
@@ -32,6 +33,7 @@ const BUILDERS = {
   [SAUD_TEMPLATE_URL]: buildFromSaudTemplate,
   [JIWAH_TEMPLATE_URL]: buildFromJiwahTemplate,
   [ISHRAQ_TEMPLATE_URL]: buildFromIshraqTemplate,
+  [ISHRAQ_BUS_TEMPLATE_URL]: buildFromIshraqBusTemplate,
   [TAIL_SAEED_TEMPLATE_URL]: buildFromTailSaeedTemplate,
   [IMRAN_TEMPLATE_URL]: buildFromImranTemplate,
   [SHARIF_TEMPLATE_URL]: buildFromSharifTemplate,
@@ -69,7 +71,9 @@ const URL_ALIASES = {
 
 // Builders that reuse another company's document file (rebranded in code)
 const SOURCE_URLS = {
-  [MASHAER_TEMPLATE_URL]: WARDA_TEMPLATE_URL
+  [MASHAER_TEMPLATE_URL]: WARDA_TEMPLATE_URL,
+  // Ishraq bus document = the same Ishraq template pages, listed over more pages.
+  [ISHRAQ_BUS_TEMPLATE_URL]: ISHRAQ_TEMPLATE_URL
 };
 
 const templateCache = {};
