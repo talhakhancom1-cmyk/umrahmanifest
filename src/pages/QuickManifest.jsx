@@ -19,6 +19,7 @@ import WardaExtraFields from "@/components/quick/WardaExtraFields";
 import WardaRouteSelect from "@/components/quick/WardaRouteSelect";
 import RouteStopsEditor from "@/components/trips/RouteStopsEditor";
 import ManifestSheetUploader from "@/components/trips/ManifestSheetUploader";
+import PassengerChat from "@/components/trips/PassengerChat";
 import { usesWardaFlow, supportsSheetImport } from "@/lib/wardaFlow";
 
 export default function QuickManifest() {
@@ -318,6 +319,17 @@ export default function QuickManifest() {
           </Button>
         </div>
       </main>
+
+      <PassengerChat
+        trip={{
+          trip_name: "",
+          route_from: routeFrom,
+          route_to: routeTo,
+          travel_date: travelDate,
+          passengers
+        }}
+        onApply={setPassengers}
+      />
     </div>
   );
 }

@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Plus, FileText, Trash2, ArrowRight, Settings as SettingsIcon, Wand2, Search } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
 import { Input } from "@/components/ui/input";
+import NewTripChat from "@/components/trips/NewTripChat";
 
 const routeLabel = (t) => {
   const a = (t.route_from || "").toUpperCase();
@@ -187,6 +188,8 @@ export default function Home() {
           </div>
         )}
       </main>
+
+      <NewTripChat fallbackTrip={trips[0]} />
     </div>
   );
 }
