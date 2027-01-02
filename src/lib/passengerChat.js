@@ -10,8 +10,10 @@ const SCHEMA = {
     reply: { type: "string" },
     action: {
       type: "string",
-      enum: ["add", "remove", "update", "replace_all", "import", "none"]
+      enum: ["add", "add_random", "remove", "update", "replace_all", "import", "none"]
     },
+    nationality: { type: "string" },
+    count: { type: "number" },
     passengers: {
       type: "array",
       items: {
@@ -74,6 +76,8 @@ ${convo || "(none)"}
 RULES
 - "add <names/people>" -> action "add", passengers = the new people only. Names uppercase, id_number digits only, nationality uppercase.
 - "add/copy the passengers from <trip>" -> action "import", import_trip_id = that trip's id, import_mode "append" (use "replace" only if the user says to replace or clear the current list first).
+- "add 10 <country> members/passengers" (a count plus a nationality, no names) -> action "add_random", count = the number, nationality = the country as the other trips write it (e.g. PAKISTAN, INDIA, BANGLADESH, NIGERIA). Leave passengers empty.
+- "this country" / "the same country" / "these people's country" -> take the nationality mentioned just before, else the most common nationality in the current trip, and use it for add_random. Never ask for the country when the current trip or the conversation already names one.
 - "remove/delete <person(s)>" or "remove the last 2" -> action "remove", remove_targets = their names or id numbers.
 - "change <person>'s id/nationality/name" -> action "update", update_target = name or id, update_fields = only the fields that change.
 - "replace the list with <people>" -> action "replace_all", passengers = the complete new list.
@@ -88,6 +92,54 @@ export async function askPassengerAssistant({ trip, trips, message, history }) {
     response_json_schema: SCHEMA
   });
   return typeof res === "string" ? { action: "none", reply: res } : res || {};
+}
+
+const FIRST = [
+  "MUHAMMAD", "IMRAN", "ABDUL", "SHAHID", "FAISAL", "YASIR", "BILAL", "USMAN",
+  "ADNAN", "KAMRAN", "TARIQ", "NAVEED", "SALMAN", "RIZWAN", "WAQAS", "ARSLAN",
+  "HAMZA", "SAJID", "AZHAR", "ZOHAIB", "IFTIKHAR", "NADEEM", "SHOAIB", "AMJAD"
+];
+const SECOND = [
+  "HUSSAIN", "ALI", "AHMED", "KHAN", "IQBAL", "RASHEED", "MAHMOOD", "SALEEM",
+  "AKRAM", "NAWAZ", "SARWAR", "YOUSAF", "ANWAR", "ASLAM", "FAROOQ", "BASHEER"
+];
+const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+
+function randomPassengers(nationality, n) {
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    out.push({
+      name: `${pick(FIRST)} ${pick(SECOND)} ${pick(SECOND)}`,
+      id_number: "2" + String(Math.floor(100000000 + Math.random() * 899999999)),
+      nationality: norm(nationality)
+    });
+  }
+  return out;
+}
+
+// Passengers of one nationality picked at random from previous trips; the
+// rest are made up when those trips do not have enough of them.
+export function pickRandomPassengers(trips, nationality, count) {
+  const key = norm(nationality);
+  const pool = [];
+  const seen = new Set();
+  (trips || []).forEach((t) =>
+    (t.passengers || []).forEach((p) => {
+      const nat = norm(p.nationality);
+      if (!nat || !key) return;
+      if (!(nat === key || nat.includes(key) || key.includes(nat))) return;
+      const k = norm(p.id_number) || norm(p.name);
+      if (!k || seen.has(k)) return;
+      seen.add(k);
+      pool.push(p);
+    })
+  );
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  const picked = pool.slice(0, count);
+  return [...picked, ...randomPassengers(nationality, count - picked.length)];
 }
 
 const matches = (p, target) => {

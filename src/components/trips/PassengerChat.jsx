@@ -1,7 +1,11 @@
 import React, { useRef } from "react";
 import { base44 } from "@/api/base44Client";
 import AssistantChat from "@/components/assistant/AssistantChat";
-import { askPassengerAssistant, applyChatAction } from "@/lib/passengerChat";
+import {
+  askPassengerAssistant,
+  applyChatAction,
+  pickRandomPassengers
+} from "@/lib/passengerChat";
 
 const HINTS = [
   "Add passengers from a previous trip",
@@ -26,6 +30,19 @@ export default function PassengerChat({ trip, onApply }) {
       message,
       history
     });
+    if (res.action === "add_random") {
+      const count = Math.max(1, Math.min(200, Number(res.count) || 10));
+      const picked = pickRandomPassengers(tripsRef.current, res.nationality, count);
+      const next = applyChatAction(trip.passengers || [], {
+        action: "add",
+        passengers: picked
+      });
+      const added = next ? next.length - (trip.passengers || []).length : 0;
+      if (next) await onApply(next);
+      return added
+        ? `${added} ${String(res.nationality || "").toUpperCase()} passengers added.`
+        : "Those passengers are already in the list.";
+    }
     let imported = [];
     if (res.action === "import" && res.import_trip_id) {
       const src = await base44.entities.Trip.get(res.import_trip_id);
