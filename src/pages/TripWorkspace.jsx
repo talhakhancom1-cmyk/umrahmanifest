@@ -20,6 +20,7 @@ import TemplatePanel from "@/components/trips/TemplatePanel";
 import ClearPassengersButton from "@/components/trips/ClearPassengersButton";
 import RouteStopsEditor from "@/components/trips/RouteStopsEditor";
 import ManifestSheetUploader from "@/components/trips/ManifestSheetUploader";
+import PassengerChat from "@/components/trips/PassengerChat";
 import { usesWardaFlow, supportsSheetImport } from "@/lib/wardaFlow";
 
 export default function TripWorkspace() {
@@ -106,6 +107,11 @@ export default function TripWorkspace() {
     setTrip({ ...trip, ...patch });
     base44.entities.Trip.update(id, patch).catch(() => {});
     toast({ title: `Imported ${passengers.length} passengers from the sheet` });
+  };
+
+  const applyChatPassengers = async (passengers) => {
+    setTrip({ ...trip, passengers });
+    await base44.entities.Trip.update(id, { passengers });
   };
 
   const clearPassengers = async () => {
@@ -311,6 +317,8 @@ export default function TripWorkspace() {
           <TemplatePanel trip={trip} setTrip={setTrip} />
         </section>
       </main>
+
+      <PassengerChat trip={trip} onApply={applyChatPassengers} />
     </div>
   );
 }
